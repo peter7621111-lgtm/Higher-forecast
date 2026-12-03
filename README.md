@@ -19,3 +19,10 @@ pip install -r requirements.txt
 python build_bundle.py --out out            # 한반도 전체 (약 13분, 약 12MB)
 python build_bundle.py --out out --lat 36 37 --lon 128 129   # 타일 1개 시험
 ```
+
+## 전국 오프라인 지도 (`map-v1` 릴리스)
+
+- `vector_kr.pmtiles`: 한국 범위 벡터 지도 z0~14, Protomaps 일일 빌드에서 잘라 냄 (© OpenStreetMap contributors, ODbL / Protomaps)
+- `dem_kr.pmtiles`: 지형 음영용 고도 z0~10, AWS Terrain Tiles (SRTM and GMTED2010 terrain data courtesy of the U.S. Geological Survey; ETOPO1: NOAA)
+- `map_manifest.json`: 크기·SHA-256. 앱은 사용자가 메뉴에서 고를 때만 받고, 남은 공간을 확인한 뒤 받아 검증한다.
+- 만들기: `python build_map.py --out map_out --build <Protomaps 빌드 날짜 YYYYMMDD>` (약 3분, 약 450MB)
