@@ -1,0 +1,5 @@
+__pycache__/
+out/
+*.pyc
+prev_manifest.json
+assets.txt
