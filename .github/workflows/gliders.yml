@@ -1,0 +1,32 @@
+name: 글라이더 목록 검사
+
+# 사람이 gliders/gliders.json을 고친 PR을 올리면 자동 검사한다.
+# 통과하고, 사람이 검토해 main에 합치면 앱이 하루 한 번 받아 간다(원본 주소 raw.githubusercontent.com).
+on:
+  pull_request:
+    paths: ["gliders/**"]
+  push:
+    branches: [main]
+    paths: ["gliders/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 이전판 꺼내기 (version이 올라갔는지·지운 기체가 없는지 비교용)
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then base="origin/${{ github.base_ref }}"; else base="${{ github.event.before }}"; fi
+          git show "$base:gliders/gliders.json" > prev.json 2>/dev/null || echo "이전판 없음(처음)"
+      - name: 검사
+        run: |
+          if [ -s prev.json ]; then python gliders/validate_gliders.py gliders/gliders.json prev.json
+          else python gliders/validate_gliders.py gliders/gliders.json; fi
