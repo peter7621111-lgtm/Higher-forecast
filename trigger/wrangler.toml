@@ -1,0 +1,9 @@
+# 하이어 예보 묶음 실행 신호 (Cloudflare Workers 무료 요금제의 예약 실행)
+name = "higher-forecast-trigger"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = false
+
+[triggers]
+# 매시 23분 (UTC). 워크플로가 새 발표를 확인하고, 있을 때만 묶음을 만든다
+crons = ["23 * * * *"]

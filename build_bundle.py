@@ -59,15 +59,29 @@ def read_series(model, var, grid, i0, i1, j0, j1, h0, h1):
     m = meta(model); ct = m["chunk_time_length"]
     parts = []
     for c in range(h0 // ct, (h1 - 1) // ct + 1):
-        r = omfiles.OmFileReader.from_fsspec(fs, f"{BUCKET}/data/{model}/{var}/chunk_{c}.om")
         a = max(h0, c * ct) - c * ct; b = min(h1, (c + 1) * ct) - c * ct
-        parts.append(r.read_array((slice(i0, i1), slice(j0, j1), slice(a, b))))
+        path = f"{BUCKET}/data/{model}/{var}/chunk_{c}.om"
+        parts.append(retry(lambda: omfiles.OmFileReader.from_fsspec(fs, path).read_array((slice(i0, i1), slice(j0, j1), slice(a, b))), path))
     return np.concatenate(parts, axis=2)
 
 
+def retry(fn, what, tries=4):
+    """원본이 갱신되는 중에 읽으면 'Corrupted data'가 난다(2026-12-04·06 실패 2건). 캐시를 비우고 기다렸다 다시 읽는다."""
+    for k in range(tries):
+        try:
+            return fn()
+        except Exception as e:  # noqa: BLE001
+            if k == tries - 1:
+                raise
+            wait = 20 * (k + 1)
+            print(f"다시 시도 {k + 1}/{tries - 1} ({wait}초 뒤): {what} — {e}", flush=True)
+            fs.invalidate_cache()
+            time.sleep(wait)
+
+
 def read_static(model, grid, i0, i1, j0, j1):
-    r = omfiles.OmFileReader.from_fsspec(fs, f"{BUCKET}/data/{model}/static/HSURF.om")
-    return r.read_array((slice(i0, i1), slice(j0, j1)))
+    path = f"{BUCKET}/data/{model}/static/HSURF.om"
+    return retry(lambda: omfiles.OmFileReader.from_fsspec(fs, path).read_array((slice(i0, i1), slice(j0, j1))), path)
 
 
 _dem = {}
